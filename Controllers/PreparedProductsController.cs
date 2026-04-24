@@ -29,9 +29,41 @@ public class PreparedProductsController : ControllerBase
         return Ok("sin auth funciona");
     }
 
-    // GET: /PreparedProducts?ruta=123
+
+    // GET: /PreparedProducts
     [Authorize]
     [HttpGet]
+    public async Task<ActionResult<ApiResponse<List<Merma>>>> GetMermas()
+    {
+        try
+        {
+            var history = await _context.Mermas.ToListAsync();
+
+            var response = new ApiResponse<List<Merma>>
+            {
+                Status = "OK",
+                Data = history.ToList(),
+                Message = "Hostorial de mermas consultado con éxito"
+            };
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new ApiResponse<List<CoffeeStoreDto>>
+            {
+                Status = "FAIL",
+                Data = new List<CoffeeStoreDto>(),
+                Message = "Error al consultar el historial",
+                Error = ex.Message
+            });
+        }
+    }
+
+
+    // GET: /PreparedProducts/stores?ruta=123
+    [Authorize]
+    [HttpGet("stores")]
     public async Task<ActionResult<ApiResponse<List<CoffeeStoreDto>>>> GetCoffeeStores([FromQuery] int ruta)
     {
         try
@@ -51,7 +83,7 @@ public class PreparedProductsController : ControllerBase
                     Ruta = c.Ruta,
                     almacen = c.almacen
                 }).ToList(),
-                Message = "OK"
+                Message = "Coffee Stores consultados con éxito"
             };
 
             return Ok(response);
@@ -99,12 +131,6 @@ public class PreparedProductsController : ControllerBase
                 })
                 .ToListAsync();
 
-            //Prueba
-            //var data = await _context.Users
-            //    .Include(u => u.CoffeeStores)
-            //        .ThenInclude(cs => cs.Menus)
-            //    .ToListAsync();
-
             var response = new ApiResponse<List<MenuDto>>
             {
                 Status = "OK",
@@ -127,7 +153,7 @@ public class PreparedProductsController : ControllerBase
     }
 
 
-    // GET: /PreparedProducts/modificadores-productos
+    // GET: /PreparedProducts/modificadores-productos?Nombre=NombreProducto&IdMenu=IdMenu&IdTienda=IdTienda
     [Authorize]
     [HttpGet("modificadores-productos")]
     public async Task<ActionResult<ApiResponse<List<object>>>> GetModificadores([FromQuery] string Nombre, [FromQuery] int IdMenu, [FromQuery] int IdTienda)
