@@ -1,4 +1,4 @@
-// Controllers/PreparedProductsController.cs
+// Controllers/mermasController.cs
 
 using Merma_API.Data;
 using Merma_API.Models;
@@ -13,11 +13,11 @@ namespace Merma_API.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class PreparedProductsController : ControllerBase
+public class MermasController : ControllerBase
 {
     private readonly AppDbContext _context;
 
-    public PreparedProductsController(AppDbContext context)
+    public MermasController(AppDbContext context)
     {
         _context = context;
     }
@@ -26,11 +26,10 @@ public class PreparedProductsController : ControllerBase
     [HttpGet("test")]
     public IActionResult Test()
     {
-        return Ok("sin auth funciona");
+        return Ok("sin auth funciona controlador de mermas");
     }
 
-
-    // GET: /PreparedProducts
+    // GET: /mermas
     [Authorize]
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<Merma>>>> GetMermas()
@@ -42,8 +41,8 @@ public class PreparedProductsController : ControllerBase
             var response = new ApiResponse<List<Merma>>
             {
                 Status = "OK",
-                Data = history.ToList(),
-                Message = "Hostorial de mermas consultado con éxito"
+                Data = history,
+                Message = "Historial de mermas consultado con éxito"
             };
 
             return Ok(response);
@@ -60,8 +59,7 @@ public class PreparedProductsController : ControllerBase
         }
     }
 
-
-    // GET: /PreparedProducts/stores?ruta=123
+    // GET: /mermas/stores?ruta=123
     [Authorize]
     [HttpGet("stores")]
     public async Task<ActionResult<ApiResponse<List<CoffeeStoreDto>>>> GetCoffeeStores([FromQuery] int ruta)
@@ -100,7 +98,11 @@ public class PreparedProductsController : ControllerBase
         }
     }
 
-    // GET: /PreparedProducts/menus-coffee?idCoffee=1
+    /*
+     * Productos Termninados
+    */
+
+    // GET: /mermas/menus-coffee?idCoffee=1
     [Authorize]
     [HttpGet("menus-coffee")]
     public async Task<ActionResult<ApiResponse<List<MenuDto>>>> GetMenus([FromQuery] int idTienda)
@@ -153,7 +155,7 @@ public class PreparedProductsController : ControllerBase
     }
 
 
-    // GET: /PreparedProducts/modificadores-productos?Nombre=NombreProducto&IdMenu=IdMenu&IdTienda=IdTienda
+    // GET: /mermas/modificadores-productos?Nombre=NombreProducto&IdMenu=IdMenu&IdTienda=IdTienda
     [Authorize]
     [HttpGet("modificadores-productos")]
     public async Task<ActionResult<ApiResponse<List<object>>>> GetModificadores([FromQuery] string Nombre, [FromQuery] int IdMenu, [FromQuery] int IdTienda)
@@ -262,7 +264,7 @@ public class PreparedProductsController : ControllerBase
     }
 
 
-    // POST: /PreparedProducts/insertar-merma
+    // POST: /mermas/insertar-merma
     [Authorize]
     [HttpPost("insertar-merma")]
     public async Task<ActionResult<ApiResponse<List<object>>>> InsertMerma([FromForm] MermaDto dto)
@@ -356,4 +358,39 @@ public class PreparedProductsController : ControllerBase
         }
     }
 
+    /*
+     * Materias Primas
+    */
+
+    // GET: /mermas/modificadores?IdTienda=IdTienda
+    [Authorize]
+    [HttpGet("modificadores")]
+    public async Task<ActionResult<ApiResponse<List<ModificadorCss>>>> GetModificadores([FromQuery] int IdTienda)
+    {
+        try
+        {
+            var modificadoresPorTienda = await _context.ModificadorCss
+                .Where(m => m.IdTienda == IdTienda)
+                .ToListAsync();
+
+            var response = new ApiResponse<List<ModificadorCss>>
+            {
+                Status = "OK",
+                Data = modificadoresPorTienda,
+                Message = "Modificadores consultados con éxito"
+            };
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new ApiResponse<List<CoffeeStoreDto>>
+            {
+                Status = "FAIL",
+                Data = new List<CoffeeStoreDto>(),
+                Message = "Error al consultar los modificadores",
+                Error = ex.Message
+            });
+        }
+    }
 }
