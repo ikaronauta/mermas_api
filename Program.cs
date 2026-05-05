@@ -1,11 +1,11 @@
 // Program.cs
 
-using Microsoft.EntityFrameworkCore;
+using Merma_API.Data;
+using Merma_API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-
-using Merma_API.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +53,8 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
     };
 });
+
+builder.Services.AddScoped<EmailService>();
 
 var app = builder.Build();
 

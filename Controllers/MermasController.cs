@@ -356,7 +356,6 @@ public class MermasController : ControllerBase
         }
     }
 
-
     // POST: /mermas/insertar-merma
     [Authorize]
     [HttpPost("insertar-merma")]
