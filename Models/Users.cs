@@ -28,6 +28,12 @@ public class User
     [Required]
     public string Nombre { get; set; } = string.Empty;
 
+    [Required]
+    public string Email { get; set; } = string.Empty;
+
+    public string? ResetPasswordToken { get; set; }
+    public DateTime? ResetPasswordExpires { get; set; }
+
     public ICollection<CoffeeStore> CoffeeStores { get; set; } = new List<CoffeeStore>();
 }
 

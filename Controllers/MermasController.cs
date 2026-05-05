@@ -102,63 +102,158 @@ public class MermasController : ControllerBase
      * Productos Termninados
     */
 
-    // GET: /mermas/menus-coffee?idCoffee=1
-    [Authorize]
-    [HttpGet("menus-coffee")]
-    public async Task<ActionResult<ApiResponse<List<MenuDto>>>> GetMenus([FromQuery] int idTienda)
-    {
-        try
-        {
-            var menus = await _context.Menus
-                .Where(m => m.IdTienda == idTienda)
-                .Select(m => new MenuDto
-                {
-                    Id = m.Id,
-                    IdMenu = m.IdMenu,
-                    Codigo = m.Codigo,
-                    Nombre = m.Nombre,
-                    CodigoBarra = m.CodigoBarra,
-                    CodigoIntegracion = m.CodigoIntegracion,
-                    VisibleOnPos = m.VisibleOnPos,
-                    NombreCategoriamenu = m.NombreCategoriamenu,
-                    Descripcion = m.Descripcion ?? "",
-                    NombreProd = m.NombreProd,
-                    CantidadProd = m.CantidadProd,
-                    StatusProd = m.StatusProd,
-                    Unidad = m.Unidad,
-                    DescripcionProd = m.DescripcionProd,
-                    CodigoBarraAgrupacion = m.CodigoBarraAgrupacion,
-                    IdTienda = m.IdTienda,
-                    nombreTienda = m.nombreTienda
-                })
-                .ToListAsync();
+    //// GET: /mermas/menus-coffee?idCoffee=1
+    //[Authorize]
+    //[HttpGet("menus-coffee")]
+    //public async Task<ActionResult<ApiResponse<List<MenuDto>>>> GetMenus([FromQuery] int idTienda)
+    //{
+    //    try
+    //    {
+    //        var menus = await _context.Menus
+    //            .Where(m => m.IdTienda == idTienda)
+    //            .Select(m => new MenuDto
+    //            {
+    //                Id = m.Id,
+    //                IdMenu = m.IdMenu,
+    //                Codigo = m.Codigo,
+    //                Nombre = m.Nombre,
+    //                CodigoBarra = m.CodigoBarra,
+    //                CodigoIntegracion = m.CodigoIntegracion,
+    //                VisibleOnPos = m.VisibleOnPos,
+    //                NombreCategoriamenu = m.NombreCategoriamenu,
+    //                Descripcion = m.Descripcion ?? "",
+    //                NombreProd = m.NombreProd,
+    //                CantidadProd = m.CantidadProd,
+    //                StatusProd = m.StatusProd,
+    //                Unidad = m.Unidad,
+    //                DescripcionProd = m.DescripcionProd,
+    //                CodigoBarraAgrupacion = m.CodigoBarraAgrupacion,
+    //                IdTienda = m.IdTienda,
+    //                nombreTienda = m.nombreTienda
+    //            })
+    //            .ToListAsync();
 
-            var response = new ApiResponse<List<MenuDto>>
-            {
-                Status = "OK",
-                Data = menus,
-                Message = "Menus consultados con éxito"
-            };
+    //        var response = new ApiResponse<List<MenuDto>>
+    //        {
+    //            Status = "OK",
+    //            Data = menus,
+    //            Message = "Menus consultados con éxito"
+    //        };
 
-            return Ok(response);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new ApiResponse<List<MenuDto>>
-            {
-                Status = "FAIL",
-                Data = new List<MenuDto>(),
-                Message = "Error al consultar los menus del coffee",
-                Error = ex.Message
-            });
-        }
-    }
+    //        return Ok(response);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        return BadRequest(new ApiResponse<List<MenuDto>>
+    //        {
+    //            Status = "FAIL",
+    //            Data = new List<MenuDto>(),
+    //            Message = "Error al consultar los menus del coffee",
+    //            Error = ex.Message
+    //        });
+    //    }
+    //}
 
 
     // GET: /mermas/modificadores-productos?Nombre=NombreProducto&IdMenu=IdMenu&IdTienda=IdTienda
     [Authorize]
     [HttpGet("modificadores-productos")]
     public async Task<ActionResult<ApiResponse<List<object>>>> GetModificadores([FromQuery] string Nombre, [FromQuery] int IdMenu, [FromQuery] int IdTienda)
+    {
+        var response = new ApiResponse<List<object>>
+        {
+            Status = "OK",
+            Data = new List<object>(),
+            Message = "Modificadores/Productos consultados con éxito",
+            Error = null
+        };
+
+        try
+        {
+
+            var arrModificadores = await _context.ArregloModificadors
+                .Where(x =>
+                    x.Nombre == Nombre &&
+                    x.IdMenu == IdMenu &&
+                    x.IdTienda == IdTienda)
+                .Select(x => new
+                {
+                    x.Nombre,
+                    x.modificador
+                })
+                .Distinct()
+                .ToListAsync();
+
+            var arrResponse = new List<object>();
+
+            foreach (var item in arrModificadores)
+            {
+                var idModificador = item.modificador;
+
+                var result = await _context.ModificadorCss
+                .Where(mc =>
+                    mc.idmodificador == idModificador &&
+                    mc.IdTienda == IdTienda)
+                .Select(mc => new
+                {
+                    value = mc.idmodificador + "," +
+                            mc.nombre + "," +
+                            mc.codigo + "," +
+                            mc.codigoBarra + "," +
+                            mc.idAgrupacion,
+                    text = mc.nombre
+                })
+                .ToListAsync();
+
+                arrResponse.Add(result);
+            }
+
+            var select3List = new List<object>
+                {
+                    new { value = "Vencimiento", text = "Vencimiento" },
+                    new { value = "Vencimiento", text = "Vencimiento" },
+                    new { value = "Empaque Deteriorado", text = "Empaque Deteriorado" },
+                    new { value = "Contam.com comestib", text = "Contam.com comestib" },
+                    new { value = "Contam.olores fuerte", text = "Contam.olores fuerte" },
+                    new { value = "Producto Quebrado", text = "Producto Quebrado" },
+                    new { value = "Deterioro de Origen", text = "Deterioro de Origen" },
+                    new { value = "Producto Húmedo", text = "Producto Húmedo" },
+                    new { value = "Bolsa Rota/despegada", text = "Bolsa Rota/despegada" },
+                    new { value = "Inform.Defect.Empaq", text = "Inform.Defect.Empaq" },
+                    new { value = "Fech.venc.no legible", text = "Fech.venc.no legible" },
+                    new { value = "Baja Rotación", text = "Baja Rotación" },
+                    new { value = "Prod.fuera.Portafol.", text = "Prod.fuera.Portafol." },
+                    new { value = "Infestacion roedores", text = "Infestacion roedores" },
+                    new { value = "Berredura", text = "Berredura" },
+                    new { value = "Transporte Log Prima", text = "Transporte Log Prima" }
+                };
+
+            response.Data.Add(new
+            {
+                data = new
+                {
+                    select1 = arrResponse.Count > 0 ? arrResponse[0] : new List<object>(),
+                    select2 = arrResponse.Count > 1 ? arrResponse[1] : new List<object>(),
+                    select3 = select3List
+                }
+            });
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            response.Status = "FAIL";
+            response.Message = "Error al consultar los Modificadores/Productos";
+            response.Error = ex.Message;
+
+            return BadRequest(response);
+        }
+    }
+
+    // GET: /mermas/modificadores-productos?Nombre=NombreProducto&IdMenu=IdMenu&IdTienda=IdTienda
+    [Authorize]
+    [HttpGet("modificadores-productos-OLD")]
+    public async Task<ActionResult<ApiResponse<List<object>>>> GetModificadoresOLD([FromQuery] string Nombre, [FromQuery] int IdMenu, [FromQuery] int IdTienda)
     {
         var response = new ApiResponse<List<object>>
         {
@@ -213,7 +308,6 @@ public class MermasController : ControllerBase
 
                 response.Data.Add(new
                 {
-                    type = "modificadores",
                     data = new
                     {
                         select1 = arrResponse.Count > 0 ? arrResponse[0] : new List<object>(),

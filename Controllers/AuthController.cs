@@ -6,8 +6,8 @@ using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
-using BCrypt.Net;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Cryptography;
 
 using Merma_API.Data;
 using Merma_API.Models;
@@ -64,7 +64,8 @@ public class AuthController : ControllerBase
             var user = await _context.Users
                 .FirstOrDefaultAsync(u => u.Usuario == request.Usuario);
 
-            if (user == null){
+            if (user == null)
+            {
                 response.Message = "Usuario o contraseña incorrectos";
                 return Unauthorized(response);
             }
@@ -139,5 +140,63 @@ public class AuthController : ControllerBase
             
             return BadRequest(errorResponse);
         }
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+    {
+        try
+        {
+            var response = new ApiResponse<List<UserLoginDto>>
+            {
+                Status = "OK",
+                Data = new List<UserLoginDto>(),
+                Message = string.Empty,
+                Error = null
+            };
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Usuario == request.Email || u.Email == request.Email);
+
+            if (user == null)
+            {
+                response.Message = "Si el usuario existe, se enviará un correo";
+                return Ok(response);
+            }
+
+            // generar token seguro
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+            user.ResetPasswordToken = token;
+            user.ResetPasswordExpires = DateTime.UtcNow.AddHours(1);
+
+            await _context.SaveChangesAsync();
+
+            var resetLink = $"https://tudominio.com/reset-password?token={token}";
+
+            // aquí envías el correo
+            //await SendEmail(user.Email, resetLink);
+
+            response.Message = "Si el usuario existe, se enviará un correo";
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+
+            var errorResponse = new ApiResponse<List<UserLoginDto>>
+            {
+                Status = "FAIL",
+                Data = new List<UserLoginDto>(),
+                Message = "No se pudo restablecer la contraseña",
+                Error = ex.Message
+            };
+
+            return BadRequest(errorResponse);
+        }
+    }
+
+    public class ForgotPasswordRequest
+    {
+        public string Email { get; set; } = string.Empty;
     }
 }
