@@ -1,17 +1,20 @@
 // Controllers/AuthController.cs
 
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.IdentityModel.Tokens.Jwt;
-using Microsoft.IdentityModel.Tokens;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.AspNetCore.Authorization;
-using System.Security.Cryptography;
-
 using Merma_API.Data;
 using Merma_API.Models;
 using Merma_API.Models.DTOs;
+using Merma_API.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Mail;
+using System.Net.Sockets;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Merma_API.Controllers;
 
@@ -21,17 +24,58 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly IConfiguration _config;
+    private readonly EmailService _emailService;
 
-    public AuthController(AppDbContext context, IConfiguration config)
+    public AuthController(AppDbContext context, IConfiguration config, EmailService emailService)
     {
         _context = context;
         _config = config;
+        _emailService = emailService;
     }
 
     [HttpGet("ping")]
     public IActionResult Ping()
     {
         return Ok("API está funcionando ✅");
+    }
+    //"smtp.gmail.com", 587,
+    public class TestSmtpRequest
+    {
+        public string Host { get; set; } = string.Empty;
+
+        public int Port { get; set; }
+
+        public string Mail { get; set; } = string.Empty;
+    }
+
+    [HttpPost("test-smtp")]
+    public async Task<IActionResult> TestSmtp([FromBody] TestSmtpRequest request)
+    {
+        try
+        {
+            var client = new SmtpClient(request.Host, request.Port)
+            {
+                Credentials = new NetworkCredential("jortiz@epa.com.pa", "System32."),
+                EnableSsl = true
+            };
+
+            var mail = new MailMessage
+            {
+                From = new MailAddress("jortiz@epa.com.pa"),
+                Subject = "Test",
+                Body = "Correo de prueba"
+            };
+
+            mail.To.Add(request.Mail);
+
+            await client.SendMailAsync(mail);
+
+            return Ok("EMAIL ENVIADO");
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     public class HashRequest
@@ -164,7 +208,7 @@ public class AuthController : ControllerBase
                 return Ok(response);
             }
 
-            // generar token seguro
+
             var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 
             user.ResetPasswordToken = token;
@@ -172,10 +216,33 @@ public class AuthController : ControllerBase
 
             await _context.SaveChangesAsync();
 
-            var resetLink = $"https://tudominio.com/reset-password?token={token}";
+            var hostFront = _config["Email:HostFront"];
+            var resetLink = $"{hostFront}/reset-password?token={token}";
 
-            // aquí envías el correo
-            //await SendEmail(user.Email, resetLink);
+            var signature = @"
+                <br/><br/>
+                <table>
+                    <tr>
+                        <td style='padding-right:20px; border-right:2px solid #ccc;'>
+                            <img src='cid:logo' width='300' />
+                        </td>
+                        <td style='padding-left: 8px;'>
+                            <b style='font-family: Arial; font-size: 16px; margin-bottom: 5px;'>MermasAPP</b><br/>
+                            <span style='font-family: Calibri; font-size: 14px; margin-bottom: 5px;'>Sistema de Mermas</span><br/><br/>
+                            
+                            📧 <a style='font-family: Arial; font-size: 12px; margin-bottom: 5px;' href='mailto:mermasapp@epa.com.pa'>mermasapp@epa.com.pa</a><br/>
+                            🌐 <a style='font-family: Arial; font-size: 12px; margin-bottom: 5px;' href='https://www.epa.com.pa'>www.epa.com.pa</a>
+                        </td>
+                    </tr>
+                </table>
+                ";
+
+            await _emailService.SendEmail(
+                user.Email,
+                "Recuperación de contraseña",
+                $"<span>Recibimos una solicitud para restablecer tu contraseña de <b>MermasAPP</b>. Haz clic en el siguiente enlace para continuar:</span><br/><br/>" +
+                $"<a href='{resetLink}'>Restablecer contraseña</a>" + signature
+            );
 
             response.Message = "Si el usuario existe, se enviará un correo";
             return Ok(response);
