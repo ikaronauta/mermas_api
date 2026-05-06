@@ -11,7 +11,6 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Mail;
-using System.Net.Sockets;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -115,14 +114,15 @@ public class AuthController : ControllerBase
             }
 
             // Verificar contraseña
-            bool isValid = BCrypt.Net.BCrypt.Verify(request.Password, user.pass); 
+            bool isValid = BCrypt.Net.BCrypt.Verify(request.Password, user.pass);
 
-            if (!isValid){
+            if (!isValid)
+            {
                 response.Message = "Usuario o contraseña incorrectos";
                 return Unauthorized(response);
             }
 
-             // Lógica JWT
+            // Lógica JWT
             var tokenHandler = new JwtSecurityTokenHandler();
 
             var keyString = _config["Jwt:Key"];
@@ -175,15 +175,20 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             var errorResponse = new ApiResponse<List<UserLoginDto>>
-                {
-                    Status = "FAIL",
-                    Data = new List<UserLoginDto>(),
-                    Message = "No se pudo iniciar sesión",
-                    Error = ex.Message
-                };
-            
+            {
+                Status = "FAIL",
+                Data = new List<UserLoginDto>(),
+                Message = "No se pudo iniciar sesión",
+                Error = ex.Message
+            };
+
             return BadRequest(errorResponse);
         }
+    }
+
+    public class ForgotPasswordRequest
+    {
+        public string Email { get; set; } = string.Empty;
     }
 
     [HttpPost("forgot-password")]
@@ -191,10 +196,10 @@ public class AuthController : ControllerBase
     {
         try
         {
-            var response = new ApiResponse<List<UserLoginDto>>
+            var response = new ApiResponse<List<object>>
             {
                 Status = "OK",
-                Data = new List<UserLoginDto>(),
+                Data = new List<object>(),
                 Message = string.Empty,
                 Error = null
             };
@@ -250,10 +255,10 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
 
-            var errorResponse = new ApiResponse<List<UserLoginDto>>
+            var errorResponse = new ApiResponse<List<object>>
             {
                 Status = "FAIL",
-                Data = new List<UserLoginDto>(),
+                Data = new List<object>(),
                 Message = "No se pudo restablecer la contraseña",
                 Error = ex.Message
             };
@@ -262,8 +267,77 @@ public class AuthController : ControllerBase
         }
     }
 
-    public class ForgotPasswordRequest
+    public class ResetPasswordRequest
     {
         public string Email { get; set; } = string.Empty;
+        public string NewPassword { get; set; } = string.Empty;
+        public string ResetPasswordToken { get; set; } = string.Empty;
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        try
+        {
+            var response = new ApiResponse<List<object>>
+            {
+                Status = "OK",
+                Data = new List<object>(),
+                Message = string.Empty,
+                Error = null
+            };
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u =>
+                    u.Email == request.Email &&
+                    u.ResetPasswordToken == request.ResetPasswordToken);
+
+            // Token inválido
+            if (user == null)
+            {
+                response.Status = "FAIL";
+                response.Message = "Token inválido";
+                response.Error = "INVALID_TOKEN";
+
+                return BadRequest(response);
+            }
+
+            // Token expirado
+            if (!user.ResetPasswordExpires.HasValue ||
+                user.ResetPasswordExpires < DateTime.UtcNow)
+            {
+                response.Status = "FAIL";
+                response.Message = "El token ha expirado";
+                response.Error = "TOKEN_EXPIRED";
+
+                return BadRequest(response);
+            }
+
+            // Actualizar contraseña
+            user.pass = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+
+            // Limpiar token
+            user.ResetPasswordToken = null;
+            user.ResetPasswordExpires = null;
+
+            await _context.SaveChangesAsync();
+
+            response.Message = "Contraseña restablecida con éxito";
+
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+
+            var errorResponse = new ApiResponse<List<object>>
+            {
+                Status = "FAIL",
+                Data = new List<object>(),
+                Message = "No se pudo restablecer la contraseña",
+                Error = ex.Message
+            };
+
+            return BadRequest(errorResponse);
+        }
     }
 }
