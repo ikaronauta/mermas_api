@@ -102,7 +102,7 @@ public class MermasController : ControllerBase
      * Productos Termninados
     */
 
-    // GET: /mermas/menus-coffee?idCoffee=1
+    // GET: /mermas/menus-coffee?idTienda=1
     [Authorize]
     [HttpGet("menus-coffee")]
     public async Task<ActionResult<ApiResponse<List<MenuDto>>>> GetMenus([FromQuery] int idTienda)
@@ -117,6 +117,7 @@ public class MermasController : ControllerBase
                     IdMenu = m.IdMenu,
                     Codigo = m.Codigo,
                     Nombre = m.Nombre,
+                    PrecioSugerido = m.PrecioSugerido,
                     CodigoBarra = m.CodigoBarra,
                     CodigoIntegracion = m.CodigoIntegracion,
                     VisibleOnPos = m.VisibleOnPos,

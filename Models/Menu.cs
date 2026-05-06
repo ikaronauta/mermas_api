@@ -23,7 +23,7 @@ public class Menu
     public string Nombre { get; set; } = string.Empty;
 
     [Required]
-    public decimal PrecioSugerido { get; set; }
+    public string PrecioSugerido { get; set; } = string.Empty;
 
     [Required]
     public string CodigoBarra { get; set; } = string.Empty;
