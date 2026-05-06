@@ -230,12 +230,9 @@ public class MermasController : ControllerBase
 
             response.Data.Add(new
             {
-                data = new
-                {
-                    select1 = arrResponse.Count > 0 ? arrResponse[0] : new List<object>(),
-                    select2 = arrResponse.Count > 1 ? arrResponse[1] : new List<object>(),
-                    select3 = select3List
-                }
+                select1 = arrResponse.Count > 0 ? arrResponse[0] : new List<object>(),
+                select2 = arrResponse.Count > 1 ? arrResponse[1] : new List<object>(),
+                select3 = select3List
             });
 
             return Ok(response);
