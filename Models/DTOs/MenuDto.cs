@@ -16,13 +16,13 @@ public class MenuDto
 
     public string CodigoBarra { get; set; } = string.Empty;
 
-    public string CodigoIntegracion { get; set; } = string.Empty;
+    public string? CodigoIntegracion { get; set; } = string.Empty;
 
     public bool VisibleOnPos { get; set; } = true;
 
     public string NombreCategoriamenu { get; set; } = string.Empty;
 
-    public string Descripcion { get; set; } = string.Empty;
+    public string? Descripcion { get; set; } = string.Empty;
 
     public string NombreProd { get; set; } = string.Empty;
 
