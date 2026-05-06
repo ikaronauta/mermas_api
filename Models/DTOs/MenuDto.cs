@@ -12,7 +12,7 @@ public class MenuDto
 
     public string Nombre { get; set; } = string.Empty;
 
-    public string precioSugerido { get; set; } = string.Empty;
+    public string PrecioSugerido { get; set; } = string.Empty;
 
     public string CodigoBarra { get; set; } = string.Empty;
 
