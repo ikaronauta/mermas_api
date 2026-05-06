@@ -28,8 +28,7 @@ public class Menu
     [Required]
     public string CodigoBarra { get; set; } = string.Empty;
 
-    [Required]
-    public string CodigoIntegracion { get; set; } = string.Empty;
+    public string? CodigoIntegracion { get; set; } = string.Empty;
 
     [Required]
     public bool VisibleOnPos { get; set; } = true;
